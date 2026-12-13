@@ -61,11 +61,21 @@ func gpuRun(_ ip:String,_ file:String,_ cut:Int,_ prompt:[Int],_ count:Int,_ tra
         return d
     }
     func send(_ a:[UInt32])throws{try socket.write(contentsOf:a.withUnsafeBytes{Data($0)})}
-    guard try read(16).withUnsafeBytes({Array($0.bindMemory(to:UInt32.self))})==[0x32594c52,2560,248320,8192] else {throw Failure("Launch Relay GPU on PS4")}
-    let requested=ProcessInfo.processInfo.environment["RELAY_FAST"].map{$0=="1"} ?? UserDefaults.standard.bool(forKey:"extended")
-    let fast=trace==nil && requested && cut>0
+    let hello=try read(16).withUnsafeBytes{Array($0.bindMemory(to:UInt32.self))}
+    let modern=hello[0]==0x33594c52
+    guard (modern || hello[0]==0x32594c52),hello.dropFirst().elementsEqual([2560,248320,8192]) else {throw Failure("Launch Relay GPU on PS4")}
+    let env=ProcessInfo.processInfo.environment
+    var sampler=try Sampling(),looped=false
+    let sample=trace==nil && sampler.temp>0 && modern
+    let full=trace==nil && sampler.temp>0 && !modern && env["RELAY_FULL_SCORES"]=="1"
+    let requested=env["RELAY_FAST"].map{$0=="1"} ?? UserDefaults.standard.bool(forKey:"extended")
+    let fast=sample || (!full && trace==nil && requested && cut>0)
     let skipped=fast ? prompt.count-1:0
-    try send([UInt32(cut),trace != nil ? 1:(fast ? UInt32(prompt.count+1):0)])
+    var mode:UInt32=(trace != nil || full) ? 1:(fast ? UInt32(prompt.count+1):0)
+    if sample {mode |= 0x80000000}
+    let label=sample ? "sampling · 64 candidates":(full ? "sampling · full scores":(modern || sampler.temp==0 ? "greedy":"legacy greedy · loop guard only"))
+    update?("Decoding · "+label,nil)
+    try send([UInt32(cut),mode])
     try socket.write(contentsOf:digest)
     update?("Checking PS4 memory and cache…",nil)
     var cacheLimit=timeval(tv_sec:180,tv_usec:0)
@@ -117,7 +127,17 @@ func gpuRun(_ ip:String,_ file:String,_ cut:Int,_ prompt:[Int],_ count:Int,_ tra
             continue
         }
         let next:Int
-        if let log=log {
+        if sample {
+            let pairs=try read(512).withUnsafeBytes{Array($0.bindMemory(to:UInt32.self))}
+            next=try sampler.pick(pairs,ids)
+        }else if full {
+            let data=try read(248320*4)
+            if pos<prompt.count-1 {next=0}
+            else {
+                let scores=data.withUnsafeBytes{Array($0.bindMemory(to:Float.self))}
+                next=try sampler.pick(Sampling.candidates(scores),ids)
+            }
+        }else if let log=log {
             let bytes=try read(248320*4)
             try log.write(contentsOf:bytes)
             let scores=bytes.withUnsafeBytes{Array($0.bindMemory(to:Float.self))}
@@ -130,6 +150,7 @@ func gpuRun(_ ip:String,_ file:String,_ cut:Int,_ prompt:[Int],_ count:Int,_ tra
         if pos>=prompt.count-1 {
             ids.append(next)
             if trace==nil && (next==248046 || next==248044){break}
+            if trace==nil && Sampling.loop(ids){looped=true;break}
             if let update=update {update("Mac + PS4 · \(ids.count) generated",GarlicBPE.shared?.decode(ids))}
         }
     }
@@ -137,9 +158,10 @@ func gpuRun(_ ip:String,_ file:String,_ cut:Int,_ prompt:[Int],_ count:Int,_ tra
     let speed=(cut>0 ? backendName()+" · ":"")+String(format:"%.1f ms TTFT · %.2f tok/s",1000*(first-start),rate)
     let upload=ack[0]==1 ? Int(ack[1]):0
     let memory="Mac [0,\(cut)) weights \(cut==0 ? 0:357580800+moved) B + state \(stateBytes) B · PS4 [\(cut),32) weights \(ack[1]) B, GPU \(ack[2])/\(ack[3]) B"
-    let received=52+(steps-skipped)*(trace==nil ? 4:993280)+(skipped/8)*4
+    let replyBytes=sample ? 512:((trace != nil || full) ? 993280:4)
+    let received=52+(steps-skipped)*replyBytes+(skipped/8)*4
     let traffic="↑ \(40+upload+steps*(cut==0 ? 8:10244)) B ↓ \(received) B"
-    return (ids.map(String.init).joined(separator:" "),speed+"\n"+memory+"\n"+traffic)
+    return (ids.map(String.init).joined(separator:" "),speed+" · "+label+(looped ? " · loop stopped":"")+"\n"+memory+"\n"+traffic)
 }
 
 final class GarlicBPE {
@@ -196,8 +218,9 @@ func gpuChat(_ ip:String,_ file:String,_ cut:Int,_ history:[[String:String]],_ c
     var ids=try parse(result.0)
     let stopped=ids.last==248046 || ids.last==248044
     if stopped {ids.removeLast()}
-    finish?(stopped ? "stop":"length")
-    let status=" · \(ids.count)/\(budget) tokens"+(stopped ? "":" · limit reached")
+    let ended=stopped || ids.count<budget
+    finish?(ended ? "stop":"length")
+    let status=" · \(ids.count)/\(budget) tokens"+(ended ? "":" · limit reached")
     return (bpe.decode(ids),result.1.replacingOccurrences(of:" tok/s",with:" tok/s"+status))
 }
 
@@ -224,6 +247,6 @@ func probeGPU(_ ip:String)throws {
     let n=buf.withUnsafeMutableBytes{recv(fd,$0.baseAddress,16,MSG_WAITALL)}
     if n<0 {throw Failure("Header read failed: "+String(cString:strerror(errno)))}
     guard n==16 else {throw Failure("Worker closed after \(n) header bytes. Check the paired Mac IP and restart Relay GPU.")}
-    guard buf==[0x32594c52,2560,248320,8192] else {throw Failure("Unexpected header. Launch Relay GPU, not Relay Fixture.")}
+    guard buf==[0x32594c52,2560,248320,8192] || buf==[0x33594c52,2560,248320,8192] else {throw Failure("Unexpected header. Launch Relay GPU, not Relay Fixture.")}
     print("PASS — Relay GPU responded. No weights sent.")
 }

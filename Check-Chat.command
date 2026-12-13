@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ip="${1:-192.168.1.20}"
-export RELAY_TOKENS=16
+export RELAY_TOKENS=16 RELAY_TEMP=0
 prompt="Answer with just the name. What is the capital of Australia?"
 mkdir -p build
 dir=$(mktemp -d "$PWD/build/chat-XXXXXX")

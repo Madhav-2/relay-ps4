@@ -26,6 +26,18 @@ Install the locally built package, open Relay GPU, then run the following on the
 
 Keep the worker on a trusted private LAN. Model weights, paired installers and local configuration are excluded from this repository.
 
+## Sampling and repetition
+
+Mac-only chat samples by default. For compact distributed sampling, build the separate Relay GPU Sample 1.07 package with ./Build-PS4-Sample.command 192.168.1.10 using your Mac LAN address. Install it next to the original worker, close other Relay workers and launch Sample. It uses the same port, supports fast prefill and stores its own shard in /data/relay-rlay00004.bin. Allow up to 4.74 GB during replacement. The new Mac client detects this edition automatically. Expect a cold upload on the first use. The CLI should say “sampling · 64 candidates”. Verify on your console before relying on this experimental worker.
+
+    ./Chat-Huihui.command mac
+    ./Chat-Huihui.command 192.168.1.20
+    RELAY_TEMP=0.8 RELAY_TOP_P=0.9 RELAY_TOP_K=40 RELAY_REPEAT=1.12 RELAY_FREQ=0.15 ./Chat-Huihui.command mac
+
+Those are the defaults. Set RELAY_SEED to an unsigned integer for repeatable draws on the same backend. Set RELAY_TEMP=0 for greedy selection. Allowed ranges are 0–2 for temperature and frequency, 1–64 for K, 0.001–1 for P and 1–2 for repetition. Penalties apply to the last 256 generated tokens within the raw top 64. The sampler avoids completing a repeated 12-token phrase within 512 tokens when alternatives exist. A separate guard stops three identical adjacent blocks of 12–96 tokens, including in greedy chat. This may interrupt intentional repetition such as code or lists. It cannot detect all paraphrases or guarantee diverse writing.
+
+Older PS4 workers use greedy selection with loop detection. For sampling on an existing worker without reinstalling, use RELAY_FULL_SCORES=1 ./Chat-Huihui.command 192.168.1.20. This transfers 993,280 bytes per processed position, including the prompt, and may be much slower. The new package instead returns 512 bytes per generated token. Check-Chat.command uses greedy selection for comparison.
+
 ## Reply length
 
 The native Qwen and Huihui chats use all remaining context by default. The window holds 8,192 processed positions including the template, history and prompt. The final prompt position predicts the first output token. Generation stops naturally or at the remaining limit. Interactive Terminal sessions print text as it arrives. Use /clear to reset history. Relaunch after rebuilding to pick up the change. Restarting chat discards the current conversation.
@@ -53,7 +65,7 @@ This checkpoint is Qwen3.5 dense 4B. Relay cannot load Qwen4 MoE Basalt, Ollama 
 
 # Relay • Qwen3.5-4B on Apple Silicon and PS4
 
-Relay runs a single text model. The Mac tokenizes, embeds, evaluates the first N layers and sends a 2,560-element FP32 residual to the PS4 for each position. The console runs the remaining layers and output projection, retaining their recurrent and attention history during the request. The Mac selects the next token greedily. Each chat turn replays history. Weight reuse survives turns while the worker stays open.
+Relay runs a single text model. The Mac tokenizes, embeds, evaluates the first N layers and sends a 2,560-element FP32 residual to the PS4 for each position. The console runs the remaining layers and output projection, retaining their recurrent and attention history during the request. The Mac samples from candidates when available. Legacy workers normally select a single token. Each chat turn replays history. Weight reuse survives turns while the worker stays open.
 
 ## Quick start
 

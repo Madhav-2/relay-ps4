@@ -20,7 +20,7 @@ def blocks(file):
                 yield data
 
 def prepare(s,file,digest):
-    if struct.unpack('<4I',read(s,16))!=(0x32594c52,2560,248320,8192):raise RuntimeError('Wrong worker')
+    if struct.unpack('<4I',read(s,16)) not in [(v,2560,248320,8192) for v in (0x32594c52,0x33594c52)]:raise RuntimeError('Wrong worker')
     s.sendall(struct.pack('<II',3,0)+digest)
     status,size,used,reserved=struct.unpack('<4Q',read(s,32))
     if status==0:

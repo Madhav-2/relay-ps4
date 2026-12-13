@@ -21,3 +21,7 @@ Added six [short posts for X](docs/X) covering the launch, hardware tests, speed
 ## 2026-12-13 • Longer replies
 
 Removed the 128-token chat default, added live Terminal output and exposed the available reply budget. The split API now distinguishes a natural stop from hitting the limit.
+
+## 2026-12-13 • Sampling and repetition controls
+
+Added seeded temperature, top-K and top-P sampling, repetition and frequency penalties, a phrase filter and a loop stop. Added the separate Relay GPU Sample worker with a compact candidate protocol. Original workers retain greedy decoding by default. Explicit full-score mode enables sampling on those workers at a high network cost. Comparison runs remain greedy.

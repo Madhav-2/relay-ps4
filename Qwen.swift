@@ -39,6 +39,7 @@ func localQwen(_ file:String,_ messages:[[String:String]],_ requested:Int,update
     configureBackend()
     guard reference_open(file,UInt32(input.count+count-1))==0 else {throw Failure("Choose the complete Garlic 4B Q4i file.")}
     defer {prefix_close()}
+    var sampler=try Sampling(),looped=false
     var scores=[Float](repeating:0,count:248320),ids=[Int]()
     let start=ProcessInfo.processInfo.systemUptime
     var first=start
@@ -50,15 +51,18 @@ func localQwen(_ file:String,_ messages:[[String:String]],_ requested:Int,update
             guard reference_step(token,nil)==0 else {throw Failure("Invalid activation")}
             continue
         }
-        let next=Int(reference_step(token,&scores))
+        var next=Int(reference_step(token,&scores))
         guard next>=0 && next<248320 else {throw Failure("Invalid local logits")}
+        if sampler.temp>0 {next=try sampler.pick(Sampling.candidates(scores),ids)}
         if ids.isEmpty {first=ProcessInfo.processInfo.systemUptime}
         if next==248046 || next==248044 {break}
         ids.append(next)
+        if Sampling.loop(ids){looped=true;break}
         update?("Mac · \(ids.count) generated",bpe.decode(ids))
     }
     let rate=Double(max(0,ids.count-1))/max(1e-6,ProcessInfo.processInfo.systemUptime-first)
-    return (bpe.decode(ids),backendName()+" · "+String(ids.count)+"/"+String(count)+" tokens"+(ids.count==count ? " · limit reached":"")+String(format:" · %.0f ms TTFT · %.2f tok/s",1000*(first-start),rate))
+    let samplingLabel=looped ? " · loop stopped":(sampler.temp>0 ? " · sampling":" · greedy")
+    return (bpe.decode(ids),backendName()+samplingLabel+" · "+String(ids.count)+"/"+String(count)+" tokens"+(ids.count==count ? " · limit reached":"")+String(format:" · %.0f ms TTFT · %.2f tok/s",1000*(first-start),rate))
 }
 
 func chatCLI(_ args:[String])throws {
@@ -88,7 +92,7 @@ func chatCLI(_ args:[String])throws {
         let stream=TerminalReply()
         let show:ChatUpdate={label,reply in
             if !one,let reply=reply {stream.show(reply)}
-            if reply==nil && (label.contains("%") || label.contains("weights") || label.contains("connected")){
+            if reply==nil && (label.contains("%") || label.contains("weights") || label.contains("connected") || label.contains("Decoding")){
                 print(label);fflush(stdout)
             }
         }

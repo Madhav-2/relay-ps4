@@ -1,4 +1,8 @@
 #include "engine.c"
+#ifdef RELAY_SAMPLE
+#include "candidates.h"
+#define RELAY_CACHE_FILE "/data/relay-rlay00004.bin"
+#endif
 void say(const char *fmt,...){
     char line[320];
     va_list ap;
@@ -16,9 +20,18 @@ static int initialized,loaded;
 static uint8_t fingerprint[32];
 static void session(int fd){
     uint32_t hello[]={0x32594c52,2560,248320,8192}, mode[2];
+#ifdef RELAY_SAMPLE
+    hello[0]=0x33594c52;
+#endif
     uint8_t digest[32];
     if(!exchange(fd,hello,sizeof hello,1)||!exchange(fd,mode,sizeof mode,0)||
-       mode[0]>31||mode[1]>8193||!exchange(fd,digest,32,0))return;
+       mode[0]>31)return;
+#ifdef RELAY_SAMPLE
+    unsigned sample=mode[1]>>31;
+    mode[1]&=0x7fffffffu;
+    if(sample && mode[1]<2)return;
+#endif
+    if(mode[1]>8193||!exchange(fd,digest,32,0))return;
     // Modes 0 and 1 retain compatibility. Mode promptLength+1 skips the unused output
     // projection for prompt tokens and permits up to eight in flight.
     unsigned skip=mode[1]>1?mode[1]-2:0;
@@ -101,6 +114,13 @@ static void session(int fd){
             continue;
         }
         float *scores=(float*)(uintptr_t)gpu.logits;
+#ifdef RELAY_SAMPLE
+        if(sample){
+            uint32_t pairs[128];
+            if(!relay_candidates(scores,gpu.vocab,pairs)||!exchange(fd,pairs,sizeof pairs,1))return;
+            continue;
+        }
+#endif
         if(mode[1]==1){
             if(!exchange(fd,scores,4*gpu.vocab,1))return;
         }else{

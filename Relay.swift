@@ -23,6 +23,7 @@ import SwiftUI
         }
         if CommandLine.arguments.contains("--test"){
             do {
+                try Sampling.test()
                 let body = #"{"model":"relay-host","messages":[{"role":"user","content":"1 5 2 9"}]}"#
                 let raw="POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:9433\r\nContent-Length: \(body.utf8.count)\r\n\r\n"+body
                 let reply=try handle(-1,"",Data(raw.utf8))

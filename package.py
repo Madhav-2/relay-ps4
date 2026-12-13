@@ -9,13 +9,14 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parent
 gpu = os.getenv('RELAY_GPU') == '1'
 persistent = gpu and os.getenv('RELAY_PERSIST') == '1'
-BUILD = ROOT / ('build/cache-gpu' if persistent else 'build/gpu' if gpu else 'build/ps4')
+sample = persistent and os.getenv('RELAY_SAMPLE') == '1'
+BUILD = ROOT / ('build/sample-gpu' if sample else 'build/cache-gpu' if persistent else 'build/gpu' if gpu else 'build/ps4')
 STAGE = BUILD / 'stage'
 CONTENT = 'IV0000-RLAY00001_00-LAYERSPLIT000001'
 if gpu:
-    CONTENT=CONTENT.replace('RLAY00001','RLAY00003' if persistent else 'RLAY00002')
+    CONTENT=CONTENT.replace('RLAY00001','RLAY00004' if sample else 'RLAY00003' if persistent else 'RLAY00002')
     subprocess.run(['python3',str(ROOT/'garlic/port.py')],check=True)
-PACKAGE_VERSION = '1.06' if persistent else '1.05'
+PACKAGE_VERSION = '1.07' if sample else '1.06' if persistent else '1.05'
 
 def run(*args, cwd=ROOT):
     subprocess.run([str(a) for a in args], cwd=cwd, check=True)
@@ -51,7 +52,7 @@ objects=[]
 for source in ('worker',):
     obj=BUILD/(source+'.o')
     run(cc,'--target=x86_64-pc-freebsd12-elf','-std=c11','-D_DEFAULT_SOURCE','-DLAB_PS4',
-        '-fPIC','-fno-stack-protector','-O2','-Wall','-Wextra','-Werror',*(['-DRELAY_PERSIST'] if persistent else []),*(['-DRELAY_GPU','-Wno-sign-compare','-Wno-unused-parameter'] if gpu else []),
+        '-fPIC','-fno-stack-protector','-O2','-Wall','-Wextra','-Werror',*(['-DRELAY_SAMPLE'] if sample else []),*(['-DRELAY_PERSIST'] if persistent else []),*(['-DRELAY_GPU','-Wno-sign-compare','-Wno-unused-parameter'] if gpu else []),
         '-isysroot',sdk,'-isystem',sdk/'include','-c',ROOT/(source+'.c'),'-o',obj)
     objects.append(obj)
 elf=BUILD/'receiver.elf'
@@ -75,7 +76,7 @@ fields = [
     ('APP_TYPE', 'Integer', 4, '1'), ('APP_VER', 'Utf8', 8, PACKAGE_VERSION),
     ('ATTRIBUTE', 'Integer', 4, '0'), ('CATEGORY', 'Utf8', 4, 'gd'),
     ('CONTENT_ID', 'Utf8', 48, CONTENT), ('DOWNLOAD_DATA_SIZE', 'Integer', 4, '0'),
-    ('SYSTEM_VER', 'Integer', 4, '0'), ('TITLE', 'Utf8', 128, 'Relay GPU Cache' if persistent else 'Relay GPU' if gpu else 'Relay Fixture'),
+    ('SYSTEM_VER', 'Integer', 4, '0'), ('TITLE', 'Utf8', 128, 'Relay GPU Sample' if sample else 'Relay GPU Cache' if persistent else 'Relay GPU' if gpu else 'Relay Fixture'),
     ('TITLE_ID', 'Utf8', 12, CONTENT[7:16]), ('VERSION', 'Utf8', 8, PACKAGE_VERSION),
 ]
 for name, kind, size, value in fields:
@@ -120,7 +121,7 @@ with tempfile.TemporaryDirectory(prefix='pkg-check-', dir=BUILD) as temp:
         unpacked = Path(temp) / 'uroot' / name
         if not unpacked.is_file() or unpacked.read_bytes() != (STAGE / name).read_bytes():
             raise SystemExit(f'Package payload missing or changed: {name}')
-destination = ROOT / ('Relay-GPU-Cache.pkg' if persistent else 'Relay-GPU.pkg' if gpu else 'Relay.pkg')
+destination = ROOT / ('Relay-GPU-Sample.pkg' if sample else 'Relay-GPU-Cache.pkg' if persistent else 'Relay-GPU.pkg' if gpu else 'Relay.pkg')
 shutil.copyfile(result, destination)
 print('Built and structurally validated:', destination)
 print('PS4 hardware installation/run still unverified.')

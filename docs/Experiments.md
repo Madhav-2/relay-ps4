@@ -36,3 +36,9 @@ Pending hardware checks include Huihui split generation, persistent console cach
 ## Reply budget
 
 On the Mac, Huihui counted from 1 through 100 in a 390-token reply with 8,163 available. A separate short test stopped after 2 tokens with 8,170 available. The budget tests covered the last valid position and overflow. Long replies on the physical console remain untested.
+
+## Sampling
+
+Huihui 4B on the Mac generated two 300-token replies to “Write a short mystery about a missing clock in a Sydney train station.” Seeds 17 and 18 produced distinct texts at 14.11 and 13.96 tokens/s. Neither contained a duplicate sequence of 12 whitespace-separated words. Seed 17 reproduced the opening of a separate 96-token run. Two samples do not establish a general repetition rate.
+
+The sampling worker returns 64 ID and score pairs, 512 bytes per generated position. The host protocol test uses stand-in GPU calls. It verified candidate ordering, skipped prompt projections, cache reload and framing. The [package validation log](../release-tests/sample-validation.txt) covers structure only. Console startup, performance and sampled chat remain unverified.
