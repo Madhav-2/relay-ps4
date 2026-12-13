@@ -4,7 +4,7 @@ An experimental runtime for Apple Silicon and PlayStation 4 homebrew. In the tes
 
 **Hardware result** · The split model answered “Canberra” just as the Mac-only reference did. A warm chat reply ran at 5.74 tokens/s. The optimized Mac alone is faster on this model. Running a model larger than Mac memory remains an open goal.
 
-[Experiments](docs/Experiments.md) · [Development log](CHANGELOG.md) · [LinkedIn draft](docs/LinkedIn.md) · [License](LICENSE)
+[Experiments](docs/Experiments.md) · [Development log](CHANGELOG.md) · [LinkedIn draft](docs/LinkedIn.md) · [X drafts](docs/X) · [License](LICENSE)
 
 ## Build and run
 

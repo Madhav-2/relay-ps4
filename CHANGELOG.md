@@ -13,3 +13,7 @@ These milestones reconstruct the experiments leading to the first public commit.
 7. Added Huihui 4B as a separate checkpoint, optimized Mac Q4i projections with NEON and measured the Mac-only improvement. Verified all 31 prefix boundaries on the Mac.
 
 See [the experiment log](docs/Experiments.md) for measurements and limitations.
+
+## 2026-12-13 • Project updates
+
+Added six [short posts for X](docs/X) covering the launch, hardware tests, speed improvements and the next experiment.
