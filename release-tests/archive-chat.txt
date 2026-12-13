@@ -1,0 +1,2 @@
+Qwen › Sydney is a vibrant Australian city renowned for its iconic Opera House, stunning beaches, and the famous Sydney Harbour Bridge.
+CPU · 4123 ms TTFT · 3.13 tok/s

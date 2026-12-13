@@ -1,0 +1,18 @@
+../original
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen,
+CPU · 5960 ms TTFT · 4.99 tok/s
+build/Relay
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen,
+CPU · 1579 ms TTFT · 13.94 tok/s
+build/Relay
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen,
+CPU · 1872 ms TTFT · 12.06 tok/s
+../original
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen,
+CPU · 3343 ms TTFT · 5.10 tok/s
+../original
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen,
+CPU · 3902 ms TTFT · 4.52 tok/s
+build/Relay
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen,
+CPU · 1783 ms TTFT · 9.79 tok/s

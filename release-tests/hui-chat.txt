@@ -1,0 +1,5 @@
+Huihui Qwen3.5-4B abliterated · Q4i
+Use /clear for a fresh conversation, /quit to finish.
+Qwen › The capital of Australia is **Canberra**.  
+Located in the Southern Hemisphere,
+CPU · 1068 ms TTFT · 16.70 tok/s

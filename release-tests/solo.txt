@@ -1,0 +1,3 @@
+Use /clear for a fresh conversation, /quit to finish.
+Qwen › A GPU (Graphics Processing Unit) is a specialized processor designed to handle complex mathematical calculations and parallel processing tasks, primarily rendering images for display on screens but also accelerating
+CPU · 3065 ms TTFT · 6.19 tok/s

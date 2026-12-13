@@ -1,0 +1,34 @@
+# What ran on hardware
+
+Tested on an Apple Silicon MacBook Air and a PS4 running firmware 9.00 with GoldHEN. The console was already configured for homebrew. No firmware changes were part of the experiment.
+
+## One decoding step
+
+1. The Mac applies the chat template, tokenizes and embeds the input. At the tested split it runs layers 0–2.
+2. The Mac sends a 2,560-element FP32 residual (10,240 bytes plus framing) over a private LAN.
+3. The PS4 runs layers 3–31 and the output head. Each side owns the history for its layers. In normal chat the console returns the winning token ID. Trace mode returns full scores for comparison.
+4. The Mac decodes the result and repeats. A new turn replays the conversation. Reusing weights avoids a cold transfer but does not preserve the conversation cache across requests.
+
+## Results and evidence
+
+| Trial | Observation | Scope |
+| --- | --- | --- |
+| Sparse Q4i reference vs split | 8 × 248,320 logits, peak absolute difference 0 | Physical PS4, deterministic synthetic weights |
+| [Warm synthetic benchmark](../release-tests/speed-20261213-143115.txt) | 5.71 tokens/s, 639.2 ms to first token | Median of three runs with 4 prompt IDs and 64 decode steps |
+| Cold synthetic upload | 2.18 GB in 380.1 s | Separate run, excluded from generation timing |
+| Pretrained capital question | Both answers were Canberra. Split took 4.53 s to first token | Mac-only vs physical split, text comparison only |
+| Pretrained greeting | 5.74 tokens/s, 2.54 s to first token, 225,408 bytes up and 140 down | One warm split reply |
+| [Standard 4B CPU](../release-tests/decode.txt) | Median 4.99 → 12.06 tokens/s | Three runs per implementation, same 32-token continuation |
+| [Huihui 4B CPU](../release-tests/hui-speed.txt) | Median 16.36 tokens/s | Three separate Mac-only runs |
+
+The console chat and cold upload observations come from terminal output. The linked logs are individual tests. Different prompts, checkpoints and hardware paths make the rows unsuitable for direct speed ranking.
+
+## Failure and recovery
+
+A TCP probe was able to confirm the worker header after an initial connection failure. A console relaunch produced CE-34878-0 once. Later runs succeeded, but the cause remains unresolved. Restarting the original app clears resident weights. Use Check-PS4.command before uploading and keep the app open for warm runs.
+
+## Limits and next tests
+
+The Mac maps the prefix for computation and reads the remote shard for transfer. The shared embedding also serves as the console output head. Adding both weight counts overstates unique capacity. The full model fits on the Mac. To demonstrate an actual gain, measure sustained Mac memory pressure, swap, device buffers and context costs, then compare a larger supported checkpoint against a Mac-only baseline. The current Q4i loader is specific to dense Qwen3.5-4B.
+
+Pending hardware checks include Huihui split generation, persistent console cache, alternative layer placements, Metal performance and repeated console restarts.

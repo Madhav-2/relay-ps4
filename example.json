@@ -1,0 +1,41 @@
+{
+  "context": 32,
+  "mac": {
+    "budget": 16384,
+    "fixed_weights": 512,
+    "scratch": 4096,
+    "reserve": 2048
+  },
+  "ps4": {
+    "budget": 16384,
+    "fixed_weights": 512,
+    "scratch": 4096,
+    "reserve": 2048
+  },
+  "layers": [
+    {
+      "mac": {
+        "weights": 1024,
+        "kv_per_token": 64,
+        "recurrent": 0
+      },
+      "ps4": {
+        "weights": 1024,
+        "kv_per_token": 64,
+        "recurrent": 0
+      }
+    },
+    {
+      "mac": {
+        "weights": 1024,
+        "kv_per_token": 64,
+        "recurrent": 0
+      },
+      "ps4": {
+        "weights": 1024,
+        "kv_per_token": 64,
+        "recurrent": 0
+      }
+    }
+  ]
+}

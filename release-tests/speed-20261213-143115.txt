@@ -1,0 +1,8 @@
+Checking Relay GPU at 192.168.1.20. 4 prompt IDs + 64 decode steps per run.
+Reusing PS4 weights.
+Run 1: 791.0 ms TTFT, 5.71 tokens/s; Mac 24.58 ms, round trip incl. PS4 150.60 ms per decode step
+Reusing PS4 weights.
+Run 2: 639.2 ms TTFT, 5.74 tokens/s; Mac 24.80 ms, round trip incl. PS4 149.42 ms per decode step
+Reusing PS4 weights.
+Run 3: 615.0 ms TTFT, 5.70 tokens/s; Mac 24.90 ms, round trip incl. PS4 150.52 ms per decode step
+Median: 639.2 ms TTFT, 5.71 tokens/s; Mac 24.80 ms, round trip incl. PS4 150.52 ms per decode step

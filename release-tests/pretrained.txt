@@ -1,0 +1,8 @@
+cbcc50caae9af1ac02cc6f4b3fbd797b8e08f0ae6407a3ba7bb16ab70cbd41a8  models/qwen3.5-4b-q4i.bin
+Use /clear for a fresh conversation, /quit to finish.
+Qwen › Canberra
+CPU · 6517 ms TTFT · 1.64 tok/s
+Use /clear for a fresh conversation, /quit to finish.
+Qwen › 102
+CPU · 5357 ms TTFT · 4.20 tok/s
+PASS: all 31 Mac cuts equal the unpartitioned CPU path at three positions

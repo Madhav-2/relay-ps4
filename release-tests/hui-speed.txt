@@ -1,0 +1,17 @@
+Huihui Qwen3.5-4B abliterated · Q4i
+Use /clear for a fresh conversation, /quit to finish.
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten,  
+eleven, twelve, thirteen, fourteen, fifteen,
+CPU · 1064 ms TTFT · 16.50 tok/s
+Huihui Qwen3.5-4B abliterated · Q4i
+Use /clear for a fresh conversation, /quit to finish.
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten,  
+eleven, twelve, thirteen, fourteen, fifteen,
+CPU · 1080 ms TTFT · 16.36 tok/s
+Huihui Qwen3.5-4B abliterated · Q4i
+Use /clear for a fresh conversation, /quit to finish.
+Qwen › One, two, three, four, five, six, seven, eight, nine, ten,  
+eleven, twelve, thirteen, fourteen, fifteen,
+CPU · 1100 ms TTFT · 16.09 tok/s
+PASS: all 31 Mac cuts equal the unpartitioned CPU path at three positions
+41cb253b335468b8823fdea631e58d1b0b0a371a8aa7cd7f57f7e49e7cf38ebb  models/huihui/qwen3.5-4b-q4i.bin

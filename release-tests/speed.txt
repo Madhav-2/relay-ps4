@@ -1,0 +1,13 @@
+SCALAR
+13.073 ms/position
+NEON
+5.270 ms/position
+NEON
+5.550 ms/position
+SCALAR
+14.143 ms/position
+SCALAR
+13.365 ms/position
+NEON
+5.551 ms/position
+Relative RMS error 6.868048755473578e-07

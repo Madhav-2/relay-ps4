@@ -1,0 +1,15 @@
+# Relay development log
+
+## 2026-12-13 • First public snapshot
+
+These milestones reconstruct the experiments leading to the first public commit.
+
+1. Compared exo, llama.cpp and Garlic LLM. Chose a contiguous split to keep each device’s layer state local.
+2. Tested a small CPU fixture and ported the Garlic Q4i GPU path to accept intermediate activations. Built the Mac coordinator and a separate OpenOrbis console application.
+3. Added connection checks and recovery after a failed connection and a console restart crash. Preserved the full PS4 reference so the split test could resume independently.
+4. Checked the sparse full and split outputs on hardware. Added warm benchmarking, upload progress and separate Mac and round-trip timings.
+5. Converted pretrained Qwen3.5-4B, added chat, local reference inference and a local API. Verified the Canberra response and a second warm chat on the console.
+6. Built a separate experimental cache package. Added optional Metal projections and memory-based placement. Hardware validation remains open for these features.
+7. Added Huihui 4B as a separate checkpoint, optimized Mac Q4i projections with NEON and measured the Mac-only improvement. Verified all 31 prefix boundaries on the Mac.
+
+See [the experiment log](docs/Experiments.md) for measurements and limitations.
