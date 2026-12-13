@@ -129,8 +129,8 @@ func gpuRun(_ ip:String,_ file:String,_ cut:Int,_ prompt:[Int],_ count:Int,_ tra
         if pos==prompt.count-1 {first=ProcessInfo.processInfo.systemUptime}
         if pos>=prompt.count-1 {
             ids.append(next)
-            if let update=update {update("Mac + PS4 · \(ids.count) generated",GarlicBPE.shared?.decode(ids))}
             if trace==nil && (next==248046 || next==248044){break}
+            if let update=update {update("Mac + PS4 · \(ids.count) generated",GarlicBPE.shared?.decode(ids))}
         }
     }
     let rate=Double(ids.count-1)/max(0.000001,ProcessInfo.processInfo.systemUptime-first)
@@ -187,11 +187,18 @@ final class GarlicBPE {
         return ids
     }
 }
-func gpuChat(_ ip:String,_ file:String,_ cut:Int,_ history:[[String:String]],_ count:Int,update:ChatUpdate?=nil)throws->(String,String){
+func gpuChat(_ ip:String,_ file:String,_ cut:Int,_ history:[[String:String]],_ count:Int,update:ChatUpdate?=nil,finish:((String)->Void)?=nil)throws->(String,String){
     guard let bpe=GarlicBPE.shared else {throw Failure("Garlic tokenizer missing or damaged")}
     guard !file.isEmpty else {throw Failure("Choose Garlic's qwen3.5-4b-q4i.bin first")}
-    let result=try gpuRun(ip,file,cut,bpe.template(history),count,update:update)
-    return (bpe.decode(try parse(result.0)),result.1)
+    let prompt=try bpe.template(history)
+    let budget=try replyBudget(prompt.count,count)
+    let result=try gpuRun(ip,file,cut,prompt,budget,update:update)
+    var ids=try parse(result.0)
+    let stopped=ids.last==248046 || ids.last==248044
+    if stopped {ids.removeLast()}
+    finish?(stopped ? "stop":"length")
+    let status=" · \(ids.count)/\(budget) tokens"+(stopped ? "":" · limit reached")
+    return (bpe.decode(ids),result.1.replacingOccurrences(of:" tok/s",with:" tok/s"+status))
 }
 
 func openGPU(_ address:String)throws->Int32 {

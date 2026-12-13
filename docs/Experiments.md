@@ -32,3 +32,7 @@ A TCP probe was able to confirm the worker header after an initial connection fa
 The Mac maps the prefix for computation and reads the remote shard for transfer. The shared embedding also serves as the console output head. Adding both weight counts overstates unique capacity. The full model fits on the Mac. To demonstrate an actual gain, measure sustained Mac memory pressure, swap, device buffers and context costs, then compare a larger supported checkpoint against a Mac-only baseline. The current Q4i loader is specific to dense Qwen3.5-4B.
 
 Pending hardware checks include Huihui split generation, persistent console cache, alternative layer placements, Metal performance and repeated console restarts.
+
+## Reply budget
+
+On the Mac, Huihui counted from 1 through 100 in a 390-token reply with 8,163 available. A separate short test stopped after 2 tokens with 8,170 available. The budget tests covered the last valid position and overflow. Long replies on the physical console remain untested.

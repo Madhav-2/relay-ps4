@@ -21,13 +21,21 @@ func installedQwen(hui:Bool=false) -> String? {
     return nil
 }
 
+let contextSize = 8192
+func replyBudget(_ prompt:Int,_ requested:Int)throws->Int {
+    guard (1...contextSize).contains(prompt) else {throw Failure("Context full. Clear history or shorten the message.")}
+    guard requested>0 else {throw Failure("Expected a positive reply limit")}
+    // Processing the last prompt token already predicts the first reply token.
+    return min(requested,contextSize-prompt+1)
+}
+
 // Single-device control path. All 32 layers use the exact same file as the PS4 transport.
-func localQwen(_ file:String,_ messages:[[String:String]],_ count:Int,update:ChatUpdate?=nil)throws->(String,String){
+func localQwen(_ file:String,_ messages:[[String:String]],_ requested:Int,update:ChatUpdate?=nil)throws->(String,String){
     guard gate.try() else {throw Failure("Worker busy")}
     defer {gate.unlock()}
     guard let bpe=GarlicBPE.shared else {throw Failure("Missing tokenizer")}
     let input=try bpe.template(messages)
-    guard (1...8192).contains(count),input.count+count<=8193 else {throw Failure("Clear history to free context")}
+    let count=try replyBudget(input.count,requested)
     configureBackend()
     guard reference_open(file,UInt32(input.count+count-1))==0 else {throw Failure("Choose the complete Garlic 4B Q4i file.")}
     defer {prefix_close()}
@@ -50,7 +58,7 @@ func localQwen(_ file:String,_ messages:[[String:String]],_ count:Int,update:Cha
         update?("Mac · \(ids.count) generated",bpe.decode(ids))
     }
     let rate=Double(max(0,ids.count-1))/max(1e-6,ProcessInfo.processInfo.systemUptime-first)
-    return (bpe.decode(ids),backendName()+String(format:" · %.0f ms TTFT · %.2f tok/s",1000*(first-start),rate))
+    return (bpe.decode(ids),backendName()+" · "+String(ids.count)+"/"+String(count)+" tokens"+(ids.count==count ? " · limit reached":"")+String(format:" · %.0f ms TTFT · %.2f tok/s",1000*(first-start),rate))
 }
 
 func chatCLI(_ args:[String])throws {
@@ -68,8 +76,18 @@ func chatCLI(_ args:[String])throws {
             if line.isEmpty {continue}
             prompt=line
         }
-        messages.append(["role":"user","content":prompt])
+        let turn=messages+[["role":"user","content":prompt]]
+        if !one {
+            do {
+                guard let bpe=GarlicBPE.shared else {throw Failure("Missing tokenizer")}
+                let budget=try replyBudget(bpe.template(turn).count,count)
+                print("Up to \(budget) reply tokens")
+            } catch {print(error.localizedDescription+" Use /clear to reset.");continue}
+        }
+        messages=turn
+        let stream=TerminalReply()
         let show:ChatUpdate={label,reply in
+            if !one,let reply=reply {stream.show(reply)}
             if reply==nil && (label.contains("%") || label.contains("weights") || label.contains("connected")){
                 print(label);fflush(stdout)
             }
@@ -77,8 +95,24 @@ func chatCLI(_ args:[String])throws {
         let cut=Int(ProcessInfo.processInfo.environment["RELAY_CUT"] ?? "3") ?? 3
         guard (1...31).contains(cut) else {throw Failure("Expected 1–31 Mac layers")}
         let r=try ip=="mac" ? localQwen(path,messages,count,update:show) : gpuChat(ip,path,cut,messages,count,update:show)
-        print("Qwen › "+r.0+"\n"+r.1)
+        if one {print("Qwen › "+r.0+"\n"+r.1)} else {stream.show(r.0,final:true);print("\n"+r.1)}
         messages.append(["role":"assistant","content":r.0])
         fflush(stdout)
     } while !one
+}
+
+// Called synchronously by the single generation loop. Delay incomplete UTF-8 tails.
+private final class TerminalReply: @unchecked Sendable {
+    private var printed=0
+    private var started=false
+    func show(_ text:String,final:Bool=false){
+        if !final && text.hasSuffix("�"){return}
+        if !started {print("Qwen › ",terminator:"");started=true}
+        let bytes=text.utf8
+        if bytes.count>printed {
+            print(String(decoding:bytes.dropFirst(printed),as:UTF8.self),terminator:"")
+            printed=bytes.count
+        }
+        fflush(stdout)
+    }
 }

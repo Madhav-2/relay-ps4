@@ -26,6 +26,12 @@ Install the locally built package, open Relay GPU, then run the following on the
 
 Keep the worker on a trusted private LAN. Model weights, paired installers and local configuration are excluded from this repository.
 
+## Reply length
+
+The native Qwen and Huihui chats use all remaining context by default. The window holds 8,192 processed positions including the template, history and prompt. The final prompt position predicts the first output token. Generation stops naturally or at the remaining limit. Interactive Terminal sessions print text as it arrives. Use /clear to reset history. Relaunch after rebuilding to pick up the change. Restarting chat discards the current conversation.
+
+Use RELAY_TOKENS=512 for a shorter CLI limit or max_tokens in the local split API. Check-Chat.command intentionally requests 16 tokens. The API remains nonstreaming.
+
 ## Huihui edition
 
 Use the Checkpoint menu in the new Mac app to select Standard Qwen3.5-4B or Huihui 4B · Abliterated. The original model stays available. For the CLI, build with ./Build-Mac.command after extracting source. Run these from the Relay directory.

@@ -17,3 +17,7 @@ See [the experiment log](docs/Experiments.md) for measurements and limitations.
 ## 2026-12-13 • Project updates
 
 Added six [short posts for X](docs/X) covering the launch, hardware tests, speed improvements and the next experiment.
+
+## 2026-12-13 • Longer replies
+
+Removed the 128-token chat default, added live Terminal output and exposed the available reply budget. The split API now distinguishes a natural stop from hitting the limit.

@@ -27,6 +27,10 @@ import SwiftUI
                 let raw="POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:9433\r\nContent-Length: \(body.utf8.count)\r\n\r\n"+body
                 let reply=try handle(-1,"",Data(raw.utf8))
                 guard let choices=reply["choices"] as? [Object],let message=choices.first?["message"] as? [String:String],message["content"]=="14 13 5 4 3 1 5 4 3 1 5 15 3" else {exit(1)}
+                guard try replyBudget(1,8192)==8192,try replyBudget(98,8192)==8095,
+                      try replyBudget(8192,8192)==1,try replyBudget(98,16)==16,
+                      (try? replyBudget(8193,8192))==nil else {exit(5)}
+                print("Reply budget tests passed")
                 let sample="Hello Relay · नमस्ते · こんにちは"
                 guard let bpe=GarlicBPE.shared,bpe.decode(try bpe.encode(sample))==sample else {exit(3)}
                 print("Garlic tokenizer passed",try bpe.template([["role":"user","content":"Hi"]]))
@@ -91,8 +95,8 @@ struct Dashboard:View {
                         }
                     }
                     let job=Task.detached {
-                        if local {return try localQwen(file,messages,128,update:callback)}
-                        return try gpuChat(ip,file,partition,messages,128,update:callback)
+                        if local {return try localQwen(file,messages,contextSize,update:callback)}
+                        return try gpuChat(ip,file,partition,messages,contextSize,update:callback)
                     }
                     active=job
                     let r=try await job.value

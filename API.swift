@@ -35,14 +35,15 @@ func handle(_ fd:Int32,_ ip:String,_ initial:Data=Data())throws ->Object {
     guard let body=try JSONSerialization.jsonObject(with:bytes[end..<end+size]) as? Object,
           body["model"] as? String==name,body["stream"] as? Bool != true,
           let messages=body["messages"] as? [Object],let content=messages.last?["content"] as? String else {throw Failure("Use \(name) with stream false")}
+    var reason="length"
     let result:(String,String)
     if gpu {
         guard let chat=messages as? [[String:String]] else {throw Failure("Text messages only")}
         let defaults=UserDefaults.standard
         let cut=defaults.integer(forKey:"cut")
-        result=try gpuChat(ip,defaults.string(forKey:"q4File") ?? "",cut==0 ? 3:cut,chat,body["max_tokens"] as? Int ?? 128)
+        result=try gpuChat(ip,defaults.string(forKey:"q4File") ?? "",cut==0 ? 3:cut,chat,body["max_tokens"] as? Int ?? contextSize,finish:{reason=$0})
     }else {result=try runSplit(ip,try parse(content),body["max_tokens"] as? Int ?? 13)}
-    return ["id":"chatcmpl-"+UUID().uuidString,"created":Int(Date().timeIntervalSince1970),"object":"chat.completion","model":name,"choices":[["index":0,"message":["role":"assistant","content":result.0],"finish_reason":"length"] as Object]]
+    return ["id":"chatcmpl-"+UUID().uuidString,"created":Int(Date().timeIntervalSince1970),"object":"chat.completion","model":name,"choices":[["index":0,"message":["role":"assistant","content":result.0],"finish_reason":reason] as Object]]
 }
 func parse(_ text:String)throws->[Int]{
     try text.split(whereSeparator:{$0.isWhitespace}).map{guard let id=Int($0) else {throw Failure("Fixture accepts numeric IDs only")};return id}

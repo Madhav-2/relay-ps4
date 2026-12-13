@@ -14,6 +14,8 @@ The most useful result was finding out where the time went. In a warm benchmark,
 
 I then optimized the Mac’s quantized matrix calculations using ARM NEON. On the same short Mac-only benchmark, median generation speed rose from 4.99 to 12.06 tokens per second.
 
+One bug was entirely my own. When replies stopped mid-sentence, I found a 128-token limit I’d left in the test launcher. Relay now uses the space left after counting the conversation.
+
 For this model, I’d use the Mac alone for speed. The question I’m working on next is whether the PS4 can help me run a model that won’t fit comfortably on the Mac alone.
 
 I’ve published the source, build instructions and test results here.

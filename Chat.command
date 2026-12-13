@@ -13,4 +13,4 @@ if [[ "$host" != mac ]]; then
     export RELAY_FAST="${RELAY_FAST:-0}"
 fi
 echo "Use /clear for a fresh conversation, /quit to finish."
-exec "$app" --chat "$host" "$model" "${RELAY_TOKENS:-128}" "$@"
+exec "$app" --chat "$host" "$model" "${RELAY_TOKENS:-8192}" "$@"
