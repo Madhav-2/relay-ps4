@@ -12,5 +12,5 @@ if [[ "$host" != mac ]]; then
     echo "PS4 $host • Mac layers ${RELAY_CUT:-3} • Keep Relay GPU open during upload."
     export RELAY_FAST="${RELAY_FAST:-0}"
 fi
-echo "Use /clear for a fresh conversation, /quit to finish."
+echo "Use /paste then /send for multiline messages, /clear for a fresh conversation, /quit to finish."
 exec "$app" --chat "$host" "$model" "${RELAY_TOKENS:-8192}" "$@"

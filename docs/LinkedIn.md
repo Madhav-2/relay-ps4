@@ -16,7 +16,7 @@ I then optimized the Mac’s quantized matrix calculations using ARM NEON. On th
 
 One bug was entirely my own. When replies stopped mid-sentence, I found a 128-token limit I’d left in the test launcher. Relay now uses the space left after counting the conversation.
 
-Longer replies revealed another issue. The model sometimes repeated entire paragraphs. I built a new worker that sends the Mac 64 possible next tokens and their scores in 512 bytes, so I can adjust sampling on the Mac. Console testing of this version is still ahead.
+Longer replies revealed another issue. The model sometimes repeated entire paragraphs. I built a new worker that sends the Mac 64 possible next tokens and their scores in 512 bytes, so I can adjust sampling on the Mac. On hardware, a 1,050-token reply ran at 7.90 tokens per second. That test also revealed a much simpler bug. One multiline paste became seven separate requests, so I added a way to submit the whole message at once.
 
 For this model, I’d use the Mac alone for speed. The question I’m working on next is whether the PS4 can help me run a model that won’t fit comfortably on the Mac alone.
 

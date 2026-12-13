@@ -35,10 +35,19 @@ Pending hardware checks include Huihui split generation, persistent console cach
 
 ## Reply budget
 
-On the Mac, Huihui counted from 1 through 100 in a 390-token reply with 8,163 available. A separate short test stopped after 2 tokens with 8,170 available. The budget tests covered the last valid position and overflow. Long replies on the physical console remain untested.
+On the Mac, Huihui counted from 1 through 100 in a 390-token reply with 8,163 available. A separate short test stopped after 2 tokens with 8,170 available. The budget tests covered the last valid position and overflow. A later physical run exceeded 1,000 tokens.
 
 ## Sampling
 
 Huihui 4B on the Mac generated two 300-token replies to “Write a short mystery about a missing clock in a Sydney train station.” Seeds 17 and 18 produced distinct texts at 14.11 and 13.96 tokens/s. Neither contained a duplicate sequence of 12 whitespace-separated words. Seed 17 reproduced the opening of a separate 96-token run. Two samples do not establish a general repetition rate.
 
-The sampling worker returns 64 ID and score pairs, 512 bytes per generated position. The host protocol test uses stand-in GPU calls. It verified candidate ordering, skipped prompt projections, cache reload and framing. The [package validation log](../release-tests/sample-validation.txt) covers structure only. Console startup, performance and sampled chat remain unverified.
+The sampling worker returns 64 ID and score pairs, 512 bytes per generated position. The host protocol test uses stand-in GPU calls. It verified candidate ordering, skipped prompt projections, cache reload and framing. The [package validation log](../release-tests/sample-validation.txt) covers structure only. The following run subsequently verified sampled chat on hardware.
+
+
+## Console sampling and multiline input
+
+The terminal log showed 64-candidate sampling and weight reuse across seven requests at the 3/29 split. A warm 1,050-token reply reached 7.90 tokens/s with 578.3 ms to first token. A later 315-token reply took 38.54 seconds to start and generated at 7.59 tokens/s. The highest displayed rate, 10.05 tokens/s, came from just 13 tokens. These are observations from a single session with varying prompts.
+
+The CLI treated separate lines of one pasted message as separate turns. Each turn replayed the growing history. The final two replies matched verbatim across turns. The within-reply repetition filter does not compare separate turns. Weight reuse alone does not prove a persistent cache hit after restarting the console. The log does not identify the exact checkpoint.
+
+Run ./Test-Paste.command with the Mac reference model available to check manual multiline blocks, cancellation and simulated bracketed input.

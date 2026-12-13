@@ -69,16 +69,40 @@ func chatCLI(_ args:[String])throws {
     guard args.count>=5,let count=Int(args[4]),count>0,count<=8192 else {throw Failure("--chat mac|PS4_IP FILE COUNT [message]")}
     let path=args[3],ip=args[2]
     let one=args.count>5
+    let bracketed = !one && isatty(STDIN_FILENO)==1 && isatty(STDOUT_FILENO)==1
+    defer {if bracketed {print("\u{1b}[?2004l",terminator:"");fflush(stdout)}}
     var messages=[[String:String]]()
     repeat {
         let prompt:String
         if one {prompt=args.dropFirst(5).joined(separator:" ")}
         else {
+            if bracketed {print("\u{1b}[?2004h",terminator:"")}
             print("\nYou › ",terminator:"");fflush(stdout)
             guard let line=readLine(),line != "/quit" else {break}
             if line=="/clear" {messages=[];continue}
-            if line.isEmpty {continue}
-            prompt=line
+            let start="\u{1b}[200~",end="\u{1b}[201~"
+            if line=="/paste" {
+                print("Paste your message, then type /send on its own line. /cancel discards it.")
+                fflush(stdout)
+                var lines=[String](),send=false
+                while let part=readLine(){
+                    let clean=part.replacingOccurrences(of:start,with:"").replacingOccurrences(of:end,with:"")
+                    if part=="/send" {send=true;break}
+                    if part=="/cancel" {break}
+                    lines.append(clean)
+                }
+                if !send {continue}
+                prompt=lines.joined(separator:"\n")
+            } else {
+                var text=line
+                while text.components(separatedBy:start).count > text.components(separatedBy:end).count {
+                    guard let more=readLine() else {return}
+                    text+="\n"+more
+                }
+                prompt=text.replacingOccurrences(of:start,with:"").replacingOccurrences(of:end,with:"")
+            }
+            if prompt.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {continue}
+            if bracketed {print("\u{1b}[?2004l",terminator:"");fflush(stdout)}
         }
         let turn=messages+[["role":"user","content":prompt]]
         if !one {

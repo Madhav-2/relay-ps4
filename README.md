@@ -38,6 +38,12 @@ Those are the defaults. Set RELAY_SEED to an unsigned integer for repeatable dra
 
 Older PS4 workers use greedy selection with loop detection. For sampling on an existing worker without reinstalling, use RELAY_FULL_SCORES=1 ./Chat-Huihui.command 192.168.1.20. This transfers 993,280 bytes per processed position, including the prompt, and may be much slower. The new package instead returns 512 bytes per generated token. Check-Chat.command uses greedy selection for comparison.
 
+## Multiline chat
+
+For reliable multiline input enter /paste on its own line, paste the message, then enter /send on a new line. Use /cancel to discard the block or /clear to reset the conversation. Terminals supporting bracketed paste also group pasted lines automatically when waiting at the prompt. Press Return after pasting. Use /paste on terminals that do not support it.
+
+The sampling worker has now run on physical hardware. One warm 1,050-token reply reached 7.90 tokens/s. See the experiment log for timing caveats.
+
 ## Reply length
 
 The native Qwen and Huihui chats use all remaining context by default. The window holds 8,192 processed positions including the template, history and prompt. The final prompt position predicts the first output token. Generation stops naturally or at the remaining limit. Interactive Terminal sessions print text as it arrives. Use /clear to reset history. Relaunch after rebuilding to pick up the change. Restarting chat discards the current conversation.
